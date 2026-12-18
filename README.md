@@ -173,6 +173,7 @@ rustc --edition 2021 -O -C linker=rust-lld -C target-feature=+crt-static -C opt-
 
 - 软件启动（可见窗口）时在后台静默检查，**发现新版本自动下载、替换并重启**，无需手动操作；隐藏自启（`--startup`）不检查。
 - 常规页最下方「检查更新」按钮可手动触发同一流程；已是最新时仅在底部状态行提示。
+- 仓库地址：<https://github.com/CWZ5678/FolderRemark> ；发布页（下载 `FolderRemark.zip`）：<https://github.com/CWZ5678/FolderRemark/releases> 。
 - 版本号唯一来源：`main.rs` 的 `APP_VERSION`，发布时同步更新仓库根目录 `VERSION` 文件；只有 `VERSION` 比本地新才更新。
 - Release 资产：每个版本在 GitHub Releases（tag `v<版本>`）上传 `FolderRemark.zip`（含 `FolderRemark.exe`、`FolderRemarkContext.dll`、`ContextMenu.msix`、`ContextMenu/`、`Assets/`）；更新程序优先走 gh-proxy 镜像，失败回退 GitHub 直连。
 
