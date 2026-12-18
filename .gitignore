@@ -1,0 +1,14 @@
+# 构建产物与发布包（应用请从 Releases 下载）
+*.exe
+*.pdb
+*.dll
+*.msix
+*.zip
+*.cer
+*.log
+fr_test.*
+FolderRemark_update*
+
+# 本地临时文件
+*.tmp
+.tmp*/
