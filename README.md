@@ -6,6 +6,12 @@
 参考思路：GitHub `x7890/FolderComments`（原版为 C#/WinForms，18 KB）。本实现为独立重写：Rust 1.100 + Win32 API（raw-dylib 直连系统 DLL），
 不需要 Windows SDK、不需要任何 crate，静态 CRT，单个 exe 约 270 KB，自绘 UI。
 
+## 下载与安装（Windows 10/11 x64）
+
+- **Releases 发布页**：<https://github.com/CWZ5678/FolderRemark/releases/latest>（仓库页右侧 Releases 也可进入），下载附件 `FolderRemark.zip`。
+- **直连下载**：<https://github.com/CWZ5678/FolderRemark/releases/latest/download/FolderRemark.zip>；GitHub 直连慢时可用镜像：<https://hk.gh-proxy.com/https://github.com/CWZ5678/FolderRemark/releases/latest/download/FolderRemark.zip>。
+- 软件本体在 Release 附件 `FolderRemark.zip`（约 439 KB）里：含 `FolderRemark.exe`、`FolderRemarkContext.dll`、`ContextMenu.msix`、`ContextMenu/`、`Assets/`（仓库根目录只放源码与文档）。解压到一个目录后直接运行 `FolderRemark.exe`；右键菜单扩展需与 `ContextMenu\`、`FolderRemarkContext.dll` 保持同目录，在设置页第 3 行开启「右键菜单显示「备注」」；悬停备注卡片与自动更新默认开启。
+
 **v1.1（2026-12-17）**：右键菜单改名为「**备注(&X)**」；备注编辑窗口 UI 重做（圆角卡片输入区、焦点高亮描边、占位提示、实时字数统计、重量感更轻的按钮）。
 
 **v1.2（2026-12-17）**：新增 **MCP 连接器**（`FolderRemark.exe --mcp`，stdio JSON-RPC 2.0）——AI 客户端可直接增删改查文件夹备注；设置窗口新增「MCP 连接器」卡片，按程序当前位置自动生成配置代码，点「复制配置」即可粘贴接入。
