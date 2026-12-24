@@ -40,8 +40,14 @@ for stale in ['BASELINE.md', os.path.join('源码', 'ctx', 'pkg', 'AppxManifest.
 print("COPY_OK")
 PYEOF
 
-  echo "=== 4. Git commit and push main ==="
+  echo "=== 3b. Keep .github unchanged in runner commit (GITHUB_TOKEN lacks workflows scope) ==="
   cd "$GITHUB_WORKSPACE"
+  git checkout HEAD -- .github
+  if ! git ls-files --error-unmatch .github/workflows/release.yml >/dev/null 2>&1; then
+    rm -f .github/workflows/release.yml
+  fi
+
+  echo "=== 4. Git commit and push main ==="
   git config core.autocrlf false
   git config core.quotepath false
   git config user.name "github-actions[bot]"
