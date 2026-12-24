@@ -1,0 +1,95 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag to create (e.g. v1.4)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-test-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select stable Rust MSVC toolchain
+        shell: pwsh
+        run: rustup default stable-x86_64-pc-windows-msvc
+
+      - name: Run unit tests
+        working-directory: 源码
+        shell: pwsh
+        run: |
+          rustc --edition 2021 --test -C linker=rust-lld -C target-feature=+crt-static -C opt-level=1 src\main.rs -o fr_test.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\fr_test.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build FolderRemark.exe (with icon resource)
+        working-directory: 源码
+        shell: pwsh
+        run: |
+          & .\build.cmd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build context menu DLL
+        working-directory: 源码\ctx
+        shell: pwsh
+        run: |
+          & .\build_ctx.cmd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package FolderRemark.zip
+        working-directory: 源码
+        shell: pwsh
+        run: |
+          $pkg = Join-Path $env:RUNNER_TEMP 'fr_pkg'
+          if (Test-Path $pkg) { Remove-Item $pkg -Recurse -Force }
+          New-Item -ItemType Directory -Path $pkg -Force | Out-Null
+          Copy-Item .\FolderRemark.exe (Join-Path $pkg 'FolderRemark.exe')
+          Copy-Item .\ctx\FolderRemarkContext.dll (Join-Path $pkg 'FolderRemarkContext.dll')
+
+          $installCmd = "@echo off`r`n`"%~dp0FolderRemark.exe`" --install`r`npause`r`n"
+          $uninstallCmd = "@echo off`r`n`"%~dp0FolderRemark.exe`" --uninstall`r`npause`r`n"
+          [System.IO.File]::WriteAllText((Join-Path $pkg 'install_menu.cmd'), $installCmd, [System.Text.Encoding]::ASCII)
+          [System.IO.File]::WriteAllText((Join-Path $pkg 'uninstall_menu.cmd'), $uninstallCmd, [System.Text.Encoding]::ASCII)
+
+          $readmeTxt = @"
+          FolderRemark 绿色便携版（CI 构建）
+          1. 直接双击 FolderRemark.exe 即可使用，无需安装。
+          2. 添加传统右键菜单：运行 install_menu.cmd 或执行 FolderRemark.exe --install（免管理员）。
+          3. 卸载传统右键菜单：运行 uninstall_menu.cmd 或执行 FolderRemark.exe --uninstall。
+          4. 备注保存在各文件夹的 desktop.ini (InfoTip) 中，删除本软件不会清除已有备注。
+          "@
+          [System.IO.File]::WriteAllText((Join-Path $pkg 'README_PORTABLE.txt'), $readmeTxt, (New-Object System.Text.UTF8Encoding($true)))
+
+          $zipPath = Join-Path $env:RUNNER_TEMP 'FolderRemark.zip'
+          Compress-Archive -Path (Join-Path $pkg '*') -DestinationPath $zipPath -Force
+
+      - name: Publish GitHub Release with assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { '${{ inputs.tag_name }}' } else { '${{ github.ref_name }}' }
+          $zip = Join-Path $env:RUNNER_TEMP 'FolderRemark.zip'
+          $sums = Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'
+          "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())  FolderRemark.zip" | Set-Content -LiteralPath $sums -Encoding ascii
+          gh release create $tag $zip $sums --repo $env:GITHUB_REPOSITORY --title "FolderRemark $tag" --generate-notes
+          if ($LASTEXITCODE -ne 0) {
+            gh release upload $tag $zip $sums --repo $env:GITHUB_REPOSITORY --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
