@@ -48,6 +48,11 @@ extern "system" {
     ) -> HINSTANCE;
 }
 
+#[link(name = "user32", kind = "raw-dylib")]
+extern "system" {
+    fn AllowSetForegroundWindow(pid: u32) -> i32;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct GUID {
@@ -145,6 +150,8 @@ fn launch_folder(folder: &str) -> bool {
     let params_w = wide(&quote_arg(folder));
     let op_w = wide("open");
     unsafe {
+        // 把前台激活权限让给即将启动的 FolderRemark.exe（调用方无前台权限时失败也无害）
+        AllowSetForegroundWindow(0xFFFF_FFFF);
         let r = ShellExecuteW(null_mut(), op_w.as_ptr(), exe_w.as_ptr(), params_w.as_ptr(), null(), 1);
         (r as usize) > 32
     }
